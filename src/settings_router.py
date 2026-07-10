@@ -59,3 +59,13 @@ async def get_usage_stats(_token: str = Depends(authenticate)):
     except Exception as e:
         logger.error(f"Error retrieving usage stats: {e}")
         raise HTTPException(status_code=500, detail="Could not retrieve usage statistics.")
+
+@router.delete("/stats", summary="Reset usage statistics")
+async def reset_usage_stats(_token: str = Depends(authenticate)):
+    """Resets all usage statistics to zero."""
+    try:
+        usage_stats_manager.reset_stats()
+        return {"message": "使用统计数据已重置"}
+    except Exception as e:
+        logger.error(f"Error resetting usage stats: {e}")
+        raise HTTPException(status_code=500, detail="Could not reset usage statistics.")

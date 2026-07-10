@@ -1313,10 +1313,16 @@
                 <div class="card">
                     <div class="card-header">
                         <h3 class="card-title"><i class="fas fa-chart-bar"></i> 模型使用统计</h3>
-                         <button class="btn btn-primary" onclick="refreshDashboard()">
-                            <i class="fas fa-sync-alt"></i> 刷新
-                        </button>
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-primary" onclick="refreshDashboard()">
+                                <i class="fas fa-sync-alt"></i> 刷新
+                            </button>
+                            <button class="btn btn-danger" onclick="resetStats()" title="重置统计数据">
+                                <i class="fas fa-trash-alt"></i> 重置
+                            </button>
+                        </div>
                     </div>
+                    <div id="statsLastUpdated" style="padding: 8px 16px; font-size: 0.85rem; color: #888;"></div>
                     <div class="usage-table-container">
                         <table class="usage-table">
                             <thead>
@@ -1477,9 +1483,7 @@
                     <div class="form-group">
                         <label class="form-label" for="testModel">模型</label>
                         <select id="testModel" class="form-input">
-                            <option value="auto-chat">auto-chat</option>
-                            <option value="claude-4.0">claude-4.0</option>
-                            <option value="gpt-5">gpt-5</option>
+                            <option value="">加载中...</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -1652,6 +1656,9 @@
                 case 'settings':
                     loadSettings();
                     break;
+                case 'api-test':
+                    loadModels();
+                    break;
             }
             showNotification('数据已刷新', 'success', 2000);
         }
@@ -1763,6 +1770,8 @@
                 loadCredentials();
             } else if (tabId === 'settings') {
                 loadSettings();
+            } else if (tabId === 'api-test') {
+                loadModels();
             }
         }
 
@@ -2556,6 +2565,33 @@
         }
 
         // API测试功能
+        async function loadModels() {
+            const select = document.getElementById('testModel');
+            select.innerHTML = '<option value="">加载中...</option>';
+            try {
+                const response = await fetch('/codebuddy/v1/models', {
+                    headers: getAuthHeaders()
+                });
+                if (response.ok) {
+                    const data = await response.json();
+                    select.innerHTML = '';
+                    (data.data || []).forEach(m => {
+                        const opt = document.createElement('option');
+                        opt.value = m.id;
+                        opt.textContent = m.id;
+                        select.appendChild(opt);
+                    });
+                    if (!data.data || data.data.length === 0) {
+                        select.innerHTML = '<option value="">无可用模型</option>';
+                    }
+                } else {
+                    select.innerHTML = '<option value="">加载失败，请检查认证</option>';
+                }
+            } catch (e) {
+                select.innerHTML = '<option value="">加载失败</option>';
+            }
+        }
+
         async function testAPI() {
             const model = document.getElementById('testModel').value;
             const message = document.getElementById('testMessage').value;
@@ -3042,23 +3078,32 @@
         }
 
        function updateUsageTables(stats) {
-           const { model_usage, credential_usage } = stats;
+           const { model_usage, credential_usage, last_updated } = stats;
            const modelTableBody = document.getElementById('modelUsageTableBody');
            const credentialTableBody = document.getElementById('credentialUsageTableBody');
+           const lastUpdatedEl = document.getElementById('statsLastUpdated');
 
            // Clear previous data
            modelTableBody.innerHTML = '';
            credentialTableBody.innerHTML = '';
 
+           // Show last updated time
+           if (last_updated) {
+               const date = new Date(last_updated);
+               lastUpdatedEl.innerHTML = `<i class="fas fa-clock"></i> 最后更新: ${date.toLocaleString('zh-CN')}`;
+           } else {
+               lastUpdatedEl.innerHTML = '';
+           }
+
            // Populate Model Usage Table
            if (model_usage && Object.keys(model_usage).length > 0) {
                const sortedModels = Object.entries(model_usage).sort((a, b) => b[1] - a[1]);
                sortedModels.forEach(([model, count]) => {
-                   const row = `<tr><td>${model}</td><td>${count}</td></tr>`;
+                   const row = `<tr><td>${model}</td><td style="text-align: right;">${count}</td></tr>`;
                    modelTableBody.innerHTML += row;
                });
            } else {
-               modelTableBody.innerHTML = '<tr><td colspan="2" style="text-align: center;">暂无模型使用数据</td></tr>';
+               modelTableBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #999;">暂无模型使用数据</td></tr>';
            }
 
            // Populate Credential Usage Table
@@ -3066,11 +3111,31 @@
                const sortedCredentials = Object.entries(credential_usage).sort((a, b) => b[1] - a[1]);
                sortedCredentials.forEach(([path, count]) => {
                    const filename = path.split('/').pop().split('\\').pop();
-                   const row = `<tr><td>${filename}</td><td>${count}</td></tr>`;
+                   const row = `<tr><td>${filename}</td><td style="text-align: right;">${count}</td></tr>`;
                    credentialTableBody.innerHTML += row;
                });
            } else {
-               credentialTableBody.innerHTML = '<tr><td colspan="2" style="text-align: center;">暂无凭证使用数据</td></tr>';
+               credentialTableBody.innerHTML = '<tr><td colspan="2" style="text-align: center; color: #999;">暂无凭证使用数据</td></tr>';
+           }
+       }
+
+       async function resetStats() {
+           if (!confirm('确定要重置所有使用统计数据吗？此操作不可撤销。')) {
+               return;
+           }
+           try {
+               const response = await fetch('/api/stats', {
+                   method: 'DELETE',
+                   headers: getAuthHeaders()
+               });
+               if (response.ok) {
+                   showNotification('使用统计数据已重置', 'success');
+                   refreshDashboard();
+               } else {
+                   showNotification('重置失败: ' + response.status, 'error');
+               }
+           } catch (error) {
+               showNotification(`重置失败: ${error.message}`, 'error');
            }
        }
     </script>

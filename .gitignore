@@ -104,6 +104,8 @@ celerybeat.pid
 # Environments
 .env
 config.json
+config/config.json
+config/usage_stats.json
 .venv
 env/
 venv/

@@ -143,13 +143,35 @@ class OpenAICompatibilityConverter:
     
     @staticmethod
     def convert_sse_chunk_to_openai_format(chunk_data: Dict[str, Any], tool_call_index_map: Dict[str, int]) -> Dict[str, Any]:
-        """将CodeBuddy SSE块转换为OpenAI格式"""
+        """将CodeBuddy SSE块转换为OpenAI格式，并清理非标准字段"""
         if not chunk_data.get('choices'):
             return chunk_data
         
         choice = chunk_data['choices'][0]
         delta = choice.get('delta', {})
         tool_calls = delta.get('tool_calls', [])
+        
+        # --- 清理 delta 中的非标准字段 ---
+        # 这些字段会导致 @ai-sdk/openai-compatible 的 Zod schema 验证失败
+        NON_STANDARD_DELTA_KEYS = {'reasoning_content', 'refusal', 'extra_fields'}
+        for key in NON_STANDARD_DELTA_KEYS:
+            delta.pop(key, None)
+        
+        # 清理 function_call: null 或 {"name":"","arguments":""} 都不符合 OpenAI 规范
+        function_call = delta.get('function_call')
+        if function_call is None:
+            delta.pop('function_call', None)
+        elif isinstance(function_call, dict) and not function_call.get('name') and not function_call.get('arguments'):
+            delta.pop('function_call', None)
+        
+        # 清理空 tool_calls 数组
+        if 'tool_calls' in delta and not tool_calls:
+            delta.pop('tool_calls')
+        
+        # --- 清理 choice 级别的非标准字段 ---
+        # finish_reason 空字符串应转为 null
+        if choice.get('finish_reason') == '':
+            choice['finish_reason'] = None
         
         if not tool_calls:
             return chunk_data

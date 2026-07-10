@@ -19,6 +19,7 @@
 
 - Python 3.8 或更高版本
 - Git
+- mima : codebuddy2026
 
 ### 2. 下载和安装
 
@@ -225,3 +226,38 @@ codebuddy2api/
 
 - **需要查看详细日志**:
   - 在 `.env` 文件中设置 `CODEBUDDY_LOG_LEVEL=DEBUG`，然后重启服务。
+
+---
+### 运行状态
+
+| 项目 | 信息 |
+|------|------|
+| **容器名称** | `codebuddy2api-codebuddy2api-1` |
+| **状态** | ✅ Up & Running |
+| **端口映射** | `0.0.0.0:8001 → 容器:8001` |
+| **镜像** | `xueyue052/codebuddy2api:latest` |
+
+### 访问地址
+
+| 端点 | URL |
+|------|-----|
+| **Admin 面板** | http://localhost:8001/ |
+| **健康检查** | http://localhost:8001/health |
+| **模型列表** | http://localhost:8001/codebuddy/v1/models |
+| **Chat API** | http://localhost:8001/codebuddy/v1/chat/completions |
+
+### 常用命令
+
+```bash
+# 查看日志
+docker compose logs -f
+
+# 停止服务
+docker compose down
+
+# 重启服务
+docker compose restart
+
+# 重新构建并启动
+docker compose up -d --build
+```
