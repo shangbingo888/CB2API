@@ -162,8 +162,17 @@ curl -X POST "http://127.0.0.1:8001/codebuddy/v1/chat/completions" \
 
 ## 📝 API 端点
 
-- `POST /codebuddy/v1/chat/completions`: 核心接口，用于发送聊天请求。
-- `GET /codebuddy/v1/models`: 获取在 `.env` 文件中配置的模型列表。
+所有接口均遵循 OpenAI 规范：请求体由 Pydantic 模型校验（`src/models.py`），
+支持 `model` / `messages`（system/user/assistant/tool 角色）/ `temperature` /
+`top_p` / `n` / `max_tokens` / `stop` / `tools` / `tool_choice` 等全量参数，
+未知字段会原样透传给 CodeBuddy 后端。流式（SSE）与非流式响应均符合 OpenAI 数据结构。
+
+- `POST /codebuddy/v1/chat/completions`: 核心接口，用于发送聊天请求（流式/非流式）。
+- `GET /codebuddy/v1/models`: 获取在 `.env` 文件中配置的模型列表（OpenAI `ModelList`）。
+- `POST /codebuddy/v1/embeddings`: **OpenAI 兼容的 embeddings 端点（占位）**。
+  规范请求/响应 schema 已就绪，但 CodeBuddy 后端仅提供 `/v2/chat/completions`、
+  不包含 embeddings 能力，因此该端点返回标准 OpenAI 风格的 `501 not_supported` 错误，
+  暂不代理到任何后端。
 - `GET /codebuddy/v1/credentials`: （需要认证）在 Web UI 中用于列出所有凭证。
 - `POST /codebuddy/v1/credentials`: （需要认证）在 Web UI 中用于添加新凭证。
 - `GET /health`: 服务的健康检查端点。
@@ -178,6 +187,7 @@ codebuddy2api/
 │   ├── codebuddy_auth_router.py   # CodeBuddy OAuth2 认证路由
 │   ├── codebuddy_token_manager.py # CodeBuddy凭证加载与轮换管理器
 │   ├── codebuddy_router.py        # 核心API路由 (v1) - 已重构优化
+│   ├── models.py                   # OpenAI 兼容 Pydantic schema（请求/响应）
 │   ├── frontend_router.py         # Web管理界面的路由
 │   ├── settings_router.py         # 设置管理路由
 │   ├── usage_stats_manager.py     # 使用统计管理器

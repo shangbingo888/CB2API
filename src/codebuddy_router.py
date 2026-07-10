@@ -488,8 +488,12 @@ class CodeBuddyStreamService:
                     while '\n' in buffer:
                         line, buffer = buffer.split('\n', 1)
                         
-                        # 跳过空行和注释行
-                        if not line.strip() or line.startswith(':'):
+                        # 空行是SSE事件分隔符(\\n\\n),必须转发给客户端;
+                        # 注释行则跳过
+                        if not line.strip():
+                            yield '\n'
+                            continue
+                        if line.startswith(':'):
                             continue
                         
                         # 检查是否结束

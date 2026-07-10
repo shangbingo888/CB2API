@@ -32,6 +32,25 @@ curl -X POST http://127.0.0.1:8001/codebuddy/v1/chat/completions \
   -d '{"model":"auto-chat","messages":[{"role":"user","content":"hi"}]}'
 ```
 
+## 开发流程
+
+### 修改 (Modify)
+修改代码后需**手动重启**服务（`python web.py` 无热重载）。例外：通过 Web 管理界面或 `POST /api/settings` 修改的运行期配置会写入 `config/config.json` 并热加载，**无需重启**；但 router 挂载、依赖、`.env` 等结构性变更仍需重启（`.env` 在 `config.py` 的 `load_config()` 中于 import 时仅读取一次）。
+
+### 验证 (Verify)
+- **健康检查**：`curl http://127.0.0.1:8001/health`
+- **非流式验证**：在冒烟测试 body 中加 `"stream":false`，应返回聚合后的单个 OpenAI JSON（而非 SSE 流）。
+- **凭证状态**：`GET /codebuddy/v1/credentials`（带 Bearer）查看过期时间与轮换情况。
+- **排错**：在 `.env` 设 `CODEBUDDY_LOG_LEVEL=DEBUG` 并重启，观察消息转换、工具调用聚合、凭证轮换等关键日志。
+- 本仓库无测试运行器；行为验证以手动 curl 为主（见 README 客户端示例）。
+
+### 部署 Docker (Deploy Docker)
+修改代码后构建并后台启动：`docker compose up -d --build`
+跟踪日志：`docker compose logs -f`
+重启服务：`docker compose restart`
+停止并移除：`docker compose down`
+容器配置见 `docker-compose.yml` / `Dockerfile` / `entrypoint.sh`；容器内监听 `CODEBUDDY_PORT`（默认 8001），宿主机映射 `0.0.0.0:8001`。
+
 ## 架构
 
 CodeBuddy2API 是一个 FastAPI 反向代理，把 CodeBuddy 官方（仅支持流式）的 API 包装成 OpenAI 兼容的接口（`/v1/chat/completions`、`/v1/models`）。整体基于异步实现（Hypercorn + `httpx.AsyncClient`），定位在 OpenAI 兼容客户端与 CodeBuddy 后端之间。
