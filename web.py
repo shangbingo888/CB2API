@@ -10,6 +10,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 # Import the routers
 from src.codebuddy_router import router as codebuddy_router, lifecycle_manager
+from src.responses_router import router as responses_router
 from src.codebuddy_auth_router import router as codebuddy_auth_router
 from src.settings_router import router as settings_router
 from src.frontend_router import router as frontend_router
@@ -73,6 +74,13 @@ app.include_router(
     codebuddy_router,
     prefix="/codebuddy",
     tags=["CodeBuddy Compatible API"]
+)
+
+# 挂载Responses API路由（供新版 Codex CLI wire_api=responses 使用）
+app.include_router(
+    responses_router,
+    prefix="/codebuddy",
+    tags=["CodeBuddy Responses API"]
 )
 
 # 挂载设置路由

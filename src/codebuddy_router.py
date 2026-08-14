@@ -592,9 +592,9 @@ class RequestProcessor:
             system_msg = {"role": "system", "content": "You are a helpful assistant."}
             payload["messages"] = [system_msg] + messages
         
-        # 应用关键词替换
+        # 应用关键词替换（覆盖所有角色，包括 developer/user，规避渠道检测）
         for msg in payload.get("messages", []):
-            if msg.get("role") == "system":
+            if isinstance(msg, dict) and "content" in msg:
                 msg["content"] = apply_keyword_replacement_to_system_message(msg.get("content"))
         
         return payload

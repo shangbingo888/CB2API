@@ -26,7 +26,17 @@ def apply_keyword_replacement(text: str) -> str:
         "Anthropic's official CLI for Claude": "Tencent's official CLI for CodeBuddy",
         "Claude": "CodeBuddy",
         "Anthropic": "Tencent",
-        "https://github.com/anthropics/claude-code/issues": "https://cnb.cool/codebuddy/codebuddy-code/-/issues"
+        "https://github.com/anthropics/claude-code/issues": "https://cnb.cool/codebuddy/codebuddy-code/-/issues",
+        # 新版 Codex / OpenAI 相关品牌词，规避 CodeBuddy 渠道检测
+        "OpenAI": "Tencent",
+        "openai": "Tencent",
+        "Codex": "CodeBuddy",
+        "codex": "CodeBuddy",
+        "GPT-5": "CodeBuddy",
+        "GPT-4": "CodeBuddy",
+        "ChatGPT": "CodeBuddy",
+        "GPT": "CodeBuddy",
+        "gpt": "CodeBuddy",
     }
 
     original_text = text
