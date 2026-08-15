@@ -195,6 +195,22 @@ class ResponsesSSEEncoder:
         self.seq += 1
         return self.seq
 
+    def _normalized_usage(self) -> Dict[str, Any]:
+        """把 CodeBuddy 的 usage 规范为 Responses API 要求的完整结构。
+
+        Codex 的 ResponseCompleted 要求 usage 必须含 input_tokens/output_tokens/total_tokens；
+        若 CodeBuddy 流里没有 usage 块（self.usage 为 None）或字段缺失，补齐为 0，避免
+        "failed to parse ResponseCompleted: missing field `input_tokens`"。
+        """
+        u = self.usage or {}
+        return {
+            "input_tokens": u.get("prompt_tokens") or 0,
+            "output_tokens": u.get("completion_tokens") or 0,
+            "total_tokens": u.get("total_tokens") or 0,
+            "input_tokens_details": {"cached_tokens": 0},
+            "output_tokens_details": {"reasoning_tokens": 0},
+        }
+
     def _response_snapshot(self, status: str = "in_progress") -> Dict[str, Any]:
         output = list(self.output_items)
         if self.current and self.current.get("added"):
@@ -209,7 +225,7 @@ class ResponsesSSEEncoder:
             "model": self.model,
             "output": output,
             "parallel_tool_calls": True,
-            "usage": self.usage,
+            "usage": self._normalized_usage(),
         }
 
     def _event(self, etype: str, extra: Dict[str, Any]) -> Dict[str, Any]:
